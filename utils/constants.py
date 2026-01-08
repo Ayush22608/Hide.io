@@ -1,0 +1,42 @@
+from PyQt5.QtGui import QFont
+
+# Color constants
+BACKGROUND_COLOR = "#000000"
+TEXT_COLOR = "white"
+BUTTON_COLOR = "white"
+BUTTON_HOVER_COLOR = "#DDDDDD"
+BORDER_COLOR = "#888888"
+
+# Desktop UI Colors
+PRIMARY_COLOR = "#1a5f1a"
+SECONDARY_COLOR = "#1a3f5f"
+ACCENT_COLOR = "#3d3d1a"
+DANGER_COLOR = "#5f1a1a"
+
+# Font constants
+TITLE_FONT = QFont("Arial", 26, QFont.Bold)
+SUBTITLE_FONT = QFont("Arial", 12)
+OPTION_TITLE_FONT = QFont("Arial", 14, QFont.Bold)
+OPTION_SUBTITLE_FONT = QFont("Arial", 12)
+
+# UI Constants
+OPTION_CARD_HEIGHT = 70
+BUTTON_RADIUS = 8
+MARGIN = 40
+SPACING = 25
+DOTS_COLOR = "gray"
+DOTS_FONT_SIZE = 22
+
+# Desktop window constants
+WINDOW_WIDTH = 900
+WINDOW_HEIGHT = 700
+
+# Input field constants
+INPUT_FIELD_HEIGHT = 40
+INPUT_FIELD_RADIUS = 5
+
+# Other constants
+MIN_PIN_LENGTH = 4
+MAX_PIN_LENGTH = 8
+MIN_USERNAME_LENGTH = 3
+MIN_PASSWORD_LENGTH = 6

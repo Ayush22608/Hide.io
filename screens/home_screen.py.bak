@@ -1,0 +1,217 @@
+from PyQt5.QtWidgets import (
+    QWidget, QVBoxLayout, QLabel, QPushButton, QHBoxLayout, QMessageBox,
+    QScrollArea, QFileDialog, QGridLayout, QFrame, QMenu, QStackedWidget
+)
+from PyQt5.QtGui import QFont, QIcon
+from PyQt5.QtCore import Qt, QSize
+from utils.constants import (
+    BACKGROUND_COLOR, TEXT_COLOR, BUTTON_COLOR, BUTTON_HOVER_COLOR,
+    BORDER_COLOR, BUTTON_RADIUS
+)
+from utils.user_config import UserConfig
+from utils.file_encryption import FileEncryption
+import os
+from pathlib import Path
+from datetime import datetime
+
+
+class HomeScreen(QWidget):
+    """Home screen with vault interface for file management."""
+    
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.parent_app = parent
+        self.passphrase = None
+        self.file_encryption = None
+        self.current_category = None  # None means all files
+        
+        self.setWindowTitle("Hide.io - Vault")
+        self.setStyleSheet(f"background-color: {BACKGROUND_COLOR};")
+
+        # Main layout
+        main_layout = QHBoxLayout(self)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+        main_layout.setSpacing(0)
+        
+        # Left sidebar
+        self.sidebar = self._create_sidebar()
+        main_layout.addWidget(self.sidebar)
+        
+        # Right content area
+        self.content_stack = QStackedWidget()
+        self.content_stack.setStyleSheet(f"background-color: {BACKGROUND_COLOR};")
+        
+        # Create content pages
+        self.vault_page = self._create_vault_page()
+        self.backup_page = self._create_backup_page()
+        self.activity_page = self._create_activity_page()
+        self.settings_page = self._create_settings_page()
+        
+        self.content_stack.addWidget(self.vault_page)
+        self.content_stack.addWidget(self.backup_page)
+        self.content_stack.addWidget(self.activity_page)
+        self.content_stack.addWidget(self.settings_page)
+        
+        main_layout.addWidget(self.content_stack, 1)
+    
+    def _create_sidebar(self):
+        """Create left sidebar with navigation."""
+        sidebar = QFrame()
+        sidebar.setFixedWidth(220)
+        sidebar.setStyleSheet(f"""
+            QFrame {{
+                background-color: #1a1a1a;
+                border-right: 1px solid {BORDER_COLOR};
+            }}
+        """)
+        
+        layout = QVBoxLayout(sidebar)
+        layout.setContentsMargins(15, 20, 15, 20)
+        layout.setSpacing(10)
+
+        # User info section
+        self.user_info_label = QLabel()
+        self.user_info_label.setFont(QFont("Arial", 12))
+        self.user_info_label.setStyleSheet(f"color: {TEXT_COLOR}; opacity: 0.8;")
+        self.user_info_label.setAlignment(Qt.AlignCenter)
+        layout.addWidget(self.user_info_label)
+        
+        layout.addSpacing(20)
+
+        # Feature buttons
+        features_layout = QVBoxLayout()
+        features_layout.setSpacing(15)
+
+        # File encryption button
+        encrypt_btn = QPushButton("🔐 Encrypt Files")
+        encrypt_btn.setFixedHeight(50)
+        encrypt_btn.setStyleSheet(f"""
+            QPushButton {{
+                background-color: #1a5f1a;
+                color: {TEXT_COLOR};
+                border-radius: {BUTTON_RADIUS}px;
+                border: 2px solid #2d8d2d;
+                font-weight: bold;
+                font-size: 15px;
+            }}
+            QPushButton:hover {{
+                background-color: #2d8d2d;
+            }}
+        """)
+        encrypt_btn.clicked.connect(self.encrypt_files)
+        features_layout.addWidget(encrypt_btn)
+
+        # File decryption button
+        decrypt_btn = QPushButton("🔓 Decrypt Files")
+        decrypt_btn.setFixedHeight(50)
+        decrypt_btn.setStyleSheet(f"""
+            QPushButton {{
+                background-color: #1a3f5f;
+                color: {TEXT_COLOR};
+                border-radius: {BUTTON_RADIUS}px;
+                border: 2px solid #2d6d9d;
+                font-weight: bold;
+                font-size: 15px;
+            }}
+            QPushButton:hover {{
+                background-color: #2d6d9d;
+            }}
+        """)
+        decrypt_btn.clicked.connect(self.decrypt_files)
+        features_layout.addWidget(decrypt_btn)
+
+        # Settings button
+        settings_btn = QPushButton("⚙️ Settings")
+        settings_btn.setFixedHeight(50)
+        settings_btn.setStyleSheet(f"""
+            QPushButton {{
+                background-color: #3d3d1a;
+                color: {TEXT_COLOR};
+                border-radius: {BUTTON_RADIUS}px;
+                border: 2px solid #5d5d2d;
+                font-weight: bold;
+                font-size: 15px;
+            }}
+            QPushButton:hover {{
+                background-color: #5d5d2d;
+            }}
+        """)
+        settings_btn.clicked.connect(self.open_settings)
+        features_layout.addWidget(settings_btn)
+
+        layout.addLayout(features_layout)
+        layout.addStretch()
+
+        # Logout button at the bottom
+        logout_layout = QHBoxLayout()
+        logout_layout.addStretch()
+        
+        logout_btn = QPushButton("Logout")
+        logout_btn.setFixedHeight(50)
+        logout_btn.setFixedWidth(150)
+        logout_btn.setStyleSheet(f"""
+            QPushButton {{
+                background-color: #5f1a1a;
+                color: {TEXT_COLOR};
+                border-radius: {BUTTON_RADIUS}px;
+                border: 2px solid #8d2d2d;
+                font-weight: bold;
+                font-size: 14px;
+            }}
+            QPushButton:hover {{
+                background-color: #8d2d2d;
+            }}
+        """)
+        logout_btn.clicked.connect(self.logout)
+        logout_layout.addWidget(logout_btn)
+        
+        layout.addLayout(logout_layout)
+
+    def refresh(self):
+        """Refresh user information display."""
+        user_config = UserConfig.get_user_config()
+        
+        if user_config:
+            security_method = user_config.get("security_method", "unknown").upper()
+            created_at = user_config.get("created_at", "Unknown")
+            self.user_info_label.setText(
+                f"Security Method: <b>{security_method}</b> | Account created: {created_at[:10]}"
+            )
+
+    def encrypt_files(self):
+        """Handle file encryption."""
+        QMessageBox.information(
+            self,
+            "Encrypt Files",
+            "File encryption feature coming soon!"
+        )
+
+    def decrypt_files(self):
+        """Handle file decryption."""
+        QMessageBox.information(
+            self,
+            "Decrypt Files",
+            "File decryption feature coming soon!"
+        )
+
+    def open_settings(self):
+        """Open settings dialog."""
+        QMessageBox.information(
+            self,
+            "Settings",
+            "Settings panel coming soon!"
+        )
+
+    def logout(self):
+        """Handle logout."""
+        reply = QMessageBox.question(
+            self,
+            "Logout",
+            "Are you sure you want to logout?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No
+        )
+        
+        if reply == QMessageBox.Yes:
+            if self.parent_app:
+                self.parent_app.logout()
